@@ -1,0 +1,6 @@
+---
+- name: Reverse proxy for multiple environments and deploy apps
+  hosts: vps
+  become: true
+  roles:
+    - roles/docker_apps

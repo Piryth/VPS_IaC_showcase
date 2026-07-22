@@ -1,0 +1,70 @@
+// ============ DISCOVERY ============
+// Auto-discover all Docker containers
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// Relabel to extract useful metadata (container name, compose project, etc.)
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_log_stream"]
+    target_label  = "stream"
+  }
+
+  // Tag with environment based on compose project label
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
+}
+
+// ============ LOGS ============
+loki.source.docker "default" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.docker.containers.targets
+  labels     = {environment = "internal"}
+  relabel_rules = discovery.relabel.containers.rules
+  forward_to = [loki.process.add_env_label.receiver]
+}
+
+// Extract environment from container labels dynamically
+loki.process "add_env_label" {
+  forward_to = [loki.write.default.receiver]
+
+  stage.docker {}
+
+  // Optional: parse JSON logs if your apps log in JSON
+  // stage.json {
+  //   expressions = { level = "level", msg = "message" }
+  // }
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// ============ METRICS (scrape Alloy's own + relay to Prometheus) ============
+// Alloy can also scrape Prometheus-format metrics and forward via remote_write
+// This replaces manually adding every app to prometheus.yml if you want dynamic discovery
+
+prometheus.scrape "docker_containers" {
+  targets    = discovery.relabel.containers.output
+  forward_to = [prometheus.remote_write.default.receiver]
+  scrape_interval = "30s"
+}
+
+prometheus.remote_write "default" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}

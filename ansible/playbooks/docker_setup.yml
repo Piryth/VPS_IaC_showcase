@@ -1,0 +1,6 @@
+---
+- name: Setup Docker
+  hosts: vps
+  become: true
+  roles:
+    - roles/docker

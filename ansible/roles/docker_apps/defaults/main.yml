@@ -1,0 +1,56 @@
+---
+# ── Shared ────────────────────────────────────────────────────────────────────
+caddy_email: "{{ vault_caddy_email }}"
+caddy_cloudflare_token: "{{ vault_cloudflare_token }}"
+caddy_base_dir: /opt/docker/caddy
+
+# ── Network bindings ──────────────────────────────────────────────────────────
+caddy_public_ip: "{{ ansible_default_ipv4.address }}"
+caddy_tailscale_ip: "{{ vault_tailscale_ip }}"
+
+# ── Feature flags ─────────────────────────────────────────────────────────────
+caddy_internal_enabled: true
+caddy_staging_enabled: true
+caddy_prod_enabled: false
+
+# ── Internal (observability) ──────────────────────────────────────────────────
+caddy_internal_base_dir: "{{ caddy_base_dir }}/internal"
+caddy_internal_http_port: 8880
+caddy_internal_https_port: 8843
+caddy_internal_network: internal_proxy
+
+caddy_internal_reverse_proxies:
+  - name: grafana
+    domain: "grafana.internal.{{ vault_fqdn }}"
+    upstream: "grafana:3000"
+  - name: prometheus
+    domain: "prometheus.internal.{{ vault_fqdn }}"
+    upstream: "prometheus:9090"
+  - name: loki
+    domain: loki.internal.{{ vault_fqdn }}
+    upstream: "loki:3100"
+  - name: tempo
+    domain: "tempo.internal.{{ vault_fqdn }}"
+    upstream: "tempo:3200"
+
+observability_base_dir: "/opt/docker/internal/observability"
+grafana_admin_user: admin
+grafana_admin_password: "{{ vault_grafana_admin_password }}"
+  
+# ── Staging ───────────────────────────────────────────────────────────────────
+caddy_staging_base_dir: "{{ caddy_base_dir }}/staging"
+caddy_staging_http_port: 8080
+caddy_staging_https_port: 8443
+caddy_staging_network: staging_proxy
+
+caddy_staging_reverse_proxies:
+# ── Prod ──────────────────────────────────────────────────────────────────────
+caddy_prod_base_dir: "{{ caddy_base_dir }}/prod"
+caddy_prod_http_port: 80
+caddy_prod_https_port: 443
+caddy_prod_network: prod_proxy
+
+caddy_prod_reverse_proxies: []
+# - name: myapp
+#   domain: myapp.yourdomain.com
+#   upstream: "myapp:3000"

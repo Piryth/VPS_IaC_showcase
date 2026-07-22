@@ -1,0 +1,35 @@
+# tasks/preflight.yml
+---
+- name: Preflight | Get running containers
+  ansible.builtin.command: docker ps --format "{{ '{{' }}.Names{{ '}}' }}"
+  register: running_containers
+  changed_when: false
+  tags: [plan, preflight]
+
+- name: Preflight | Read current daemon.json
+  ansible.builtin.slurp:
+    src: /etc/docker/daemon.json
+  register: current_daemon
+  failed_when: false
+  tags: [plan, preflight]
+
+- name: Preflight | Diff daemon config
+  ansible.utils.fact_diff:
+    before: "{{ current_daemon.content | b64decode | from_json }}"
+    after: "{{ docker_daemon_config }}"
+  tags: [plan, preflight]
+
+- name: Preflight | Show running containers that will be affected
+  ansible.builtin.debug:
+    msg: |
+      === PRODUCTION SAFETY CHECK ===
+      Running containers : {{ running_containers.stdout_lines | length }}
+      Names              : {{ running_containers.stdout_lines }}
+      live-restore       : {{ docker_daemon_config['live-restore'] }}
+
+      {% if not docker_daemon_config['live-restore'] %}
+      ⛔ WARNING: live-restore is FALSE — containers WILL stop on daemon reload
+      {% else %}
+      ✅ live-restore is TRUE — containers will survive daemon reload
+      {% endif %}
+  tags: [plan, preflight]

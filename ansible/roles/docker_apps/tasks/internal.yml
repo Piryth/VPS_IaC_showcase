@@ -1,0 +1,53 @@
+---
+- name: Caddy internal | Create directory structure
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ caddy_internal_base_dir }}"
+    - "{{ caddy_internal_base_dir }}/data"
+    - "{{ caddy_internal_base_dir }}/config"
+  tags: [caddy, caddy_internal]
+
+- name: Caddy internal | Template Dockerfile
+  ansible.builtin.template:
+    src: caddy/Dockerfile.j2
+    dest: "{{ caddy_internal_base_dir }}/Dockerfile"
+    mode: "0644"
+  register: dockerfile_internal
+  tags: [caddy, caddy_internal]
+
+- name: Caddy internal | Template Caddyfile
+  ansible.builtin.template:
+    src: caddy/Caddyfile.internal.j2
+    dest: "{{ caddy_internal_base_dir }}/Caddyfile"
+    mode: "0644"
+  register: caddyfile_internal
+  tags: [caddy, caddy_internal]
+
+- name: Caddy internal | Template docker-compose.yml
+  ansible.builtin.template:
+    src: caddy/docker-compose.internal.yml.j2
+    dest: "{{ caddy_internal_base_dir }}/docker-compose.yml"
+    mode: "0644"
+  register: composefile_internal
+  tags: [caddy, caddy_internal]
+
+- name: Caddy internal | Build and deploy stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ caddy_internal_base_dir }}"
+    build: "{{ (dockerfile_internal is changed) | ternary('always', 'policy') }}"
+    state: present
+  register: caddy_internal_deploy
+  tags: [caddy, caddy_internal]
+
+- name: Caddy internal | Reload if only Caddyfile changed
+  when:
+    - caddyfile_internal is changed
+    - dockerfile_internal is not changed
+    - composefile_internal is not changed
+  community.docker.docker_container_exec:
+    container: caddy-internal
+    command: caddy reload --config /etc/caddy/Caddyfile
+  tags: [caddy, caddy_internal]

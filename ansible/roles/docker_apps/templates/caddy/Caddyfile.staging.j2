@@ -1,0 +1,20 @@
+{
+    email {{ caddy_email }}
+    http_port {{ caddy_staging_http_port }}
+    https_port {{ caddy_staging_https_port }}
+}
+
+{% for proxy in caddy_staging_reverse_proxies %}
+{{ proxy.domain }} {
+    tls {
+        dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+    }
+    reverse_proxy {{ proxy.upstream }}{% if proxy.tls_insecure | default(false) %} {
+        transport http {
+            tls_insecure_skip_verify
+        }
+    }{% endif %}
+
+}
+
+{% endfor %}

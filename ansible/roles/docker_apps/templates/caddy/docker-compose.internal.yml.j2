@@ -1,0 +1,21 @@
+services:
+  caddy-internal:
+    build: .
+    container_name: caddy-internal
+    restart: unless-stopped
+    ports:
+      - "{{ caddy_tailscale_ip }}:8880:8880"
+      - "{{ caddy_tailscale_ip }}:8843:8843"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./data:/data
+      - ./config:/config
+    environment:
+      CLOUDFLARE_API_TOKEN: "{{ caddy_cloudflare_token }}"
+    networks:
+      - observability_proxy
+
+networks:
+  observability_proxy:
+    name: "{{ caddy_internal_network }}"
+    external: true

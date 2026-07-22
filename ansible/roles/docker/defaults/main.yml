@@ -1,0 +1,70 @@
+docker_daemon_config:
+  log-driver: "json-file"
+  log-opts:
+    max-size: "10m"
+    max-file: "3"
+  live-restore: false
+  userland-proxy: false
+  no-new-privileges: true
+  icc: false
+  default-ulimits:
+    nofile:
+      Name: nofile
+      Hard: 64000
+      Soft: 64000
+    nproc:
+      Name: nproc
+      Hard: 512
+      Soft: 512
+  storage-driver: "overlay2"
+  iptables: false
+  ip-forward: true
+  default-address-pools:
+    - base: "172.80.0.0/16"
+      size: 24
+  dns:
+    - "1.1.1.1"
+    - "8.8.8.8"
+
+docker_networks:
+  - name: staging_internal
+    driver: bridge
+    internal: true
+    labels:
+      environment: staging
+      managed_by: ansible
+
+  - name: staging_proxy
+    driver: bridge
+    internal: false
+    labels:
+      environment: staging
+      managed_by: ansible
+
+  - name: prod_internal
+    driver: bridge
+    internal: true
+    labels:
+      environment: prod
+      managed_by: ansible
+
+  - name: prod_proxy
+    driver: bridge
+    internal: false
+    labels:
+      environment: prod
+      managed_by: ansible
+
+  - name: internal
+    driver: bridge
+    internal: true
+    labels:
+      environment: shared
+      managed_by: ansible
+
+  - name: internal_proxy
+    driver: bridge
+    internal: false
+    labels:
+      environment: shared
+      managed_by: ansible

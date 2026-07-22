@@ -1,0 +1,78 @@
+---
+- name: Observability | Create directory structure
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ observability_base_dir }}"
+    - "{{ observability_base_dir }}/grafana"
+    - "{{ observability_base_dir }}/grafana/dashboards"
+  tags: [observability]
+
+- name: Observability | Template docker-compose.yml
+  ansible.builtin.template:
+    src: observability/docker-compose.yml.j2
+    dest: "{{ observability_base_dir }}/docker-compose.yml"
+    mode: "0644"
+  register: obs_compose
+  tags: [observability]
+
+- name: Observability | Template Prometheus config
+  ansible.builtin.template:
+    src: observability/configuration/prometheus.yml.j2
+    dest: "{{ observability_base_dir }}/prometheus.yml"
+    mode: "0644"
+  register: obs_prometheus
+  tags: [observability]
+
+- name: Observability | Template Loki config
+  ansible.builtin.template:
+    src: observability/configuration/loki-local-config.yml.j2
+    dest: "{{ observability_base_dir }}/loki-local-config.yml"
+    mode: "0644"
+  register: obs_loki
+  tags: [observability]
+
+- name: Observability | Template Alloy config
+  ansible.builtin.template:
+    src: observability/configuration/alloy-config.alloy.j2
+    dest: "{{ observability_base_dir }}/alloy-config.alloy"
+    mode: "0644"
+  register: obs_alloy
+  tags: [observability]
+
+
+- name: Observability | Template Grafana datasources
+  ansible.builtin.template:
+    src: observability/configuration/grafana/datasources.yml.j2
+    dest: "{{ observability_base_dir }}/grafana/datasources.yml"
+    mode: "0644"
+  register: obs_datasources
+  tags: [observability]
+
+- name: Observability | Template Grafana dashboards provider
+  ansible.builtin.template:
+    src: observability/configuration/grafana/dashboards.yml.j2
+    dest: "{{ observability_base_dir }}/grafana/dashboards.yml"
+    mode: "0644"
+  tags: [observability]
+
+- name: Observability | Deploy stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ observability_base_dir }}"
+    state: present
+    pull: always
+  register: obs_deploy
+  tags: [observability]
+
+- name: Observability | Reload Prometheus if config changed
+  when:
+    - obs_prometheus is changed
+    - obs_compose is not changed
+  ansible.builtin.uri:
+    url: "http://localhost:9090/-/reload"   # only if port exposed locally
+    method: POST
+    status_code: 200
+  ignore_errors: true
+  tags: [observability]

@@ -1,0 +1,5 @@
+keys/*
+!keys/*.pub
+*.vault
+.vault_pass
+inventory/group_vars/**/*vault*

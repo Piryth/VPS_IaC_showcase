@@ -1,0 +1,53 @@
+---
+- name: Caddy staging | Create directory structure
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ caddy_staging_base_dir }}"
+    - "{{ caddy_staging_base_dir }}/data"
+    - "{{ caddy_staging_base_dir }}/config"
+  tags: [caddy, caddy_staging]
+
+- name: Caddy staging | Template Dockerfile
+  ansible.builtin.template:
+    src: caddy/Dockerfile.j2
+    dest: "{{ caddy_staging_base_dir }}/Dockerfile"
+    mode: "0644"
+  register: dockerfile_staging
+  tags: [caddy, caddy_staging]
+
+- name: Caddy staging | Template Caddyfile
+  ansible.builtin.template:
+    src: caddy/Caddyfile.staging.j2
+    dest: "{{ caddy_staging_base_dir }}/Caddyfile"
+    mode: "0644"
+  register: caddyfile_staging
+  tags: [caddy, caddy_staging]
+
+- name: Caddy staging | Template docker-compose.yml
+  ansible.builtin.template:
+    src: caddy/docker-compose.staging.yml.j2
+    dest: "{{ caddy_staging_base_dir }}/docker-compose.yml"
+    mode: "0644"
+  register: composefile_staging
+  tags: [caddy, caddy_staging]
+
+- name: Caddy staging | Build and deploy stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ caddy_staging_base_dir }}"
+    build: "{{ (dockerfile_staging is changed) | ternary('always', 'policy') }}"
+    state: present
+  register: caddy_staging_deploy
+  tags: [caddy, caddy_staging]
+
+- name: Caddy staging | Reload if only Caddyfile changed
+  when:
+    - caddyfile_staging is changed
+    - dockerfile_staging is not changed
+    - composefile_staging is not changed
+  community.docker.docker_container_exec:
+    container: caddy-staging
+    command: caddy reload --config /etc/caddy/Caddyfile
+  tags: [caddy, caddy_staging]

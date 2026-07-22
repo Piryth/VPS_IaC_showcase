@@ -1,0 +1,22 @@
+---
+- name: Networks | Ensure Docker networks exist
+  community.docker.docker_network:
+    name: "{{ item.name }}"
+    driver: "{{ item.driver | default('bridge') }}"
+    internal: "{{ item.internal | default(false) }}"
+    labels: "{{ item.labels | default({}) }}"
+    state: present
+  loop: "{{ docker_networks }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Networks | List managed networks
+  ansible.builtin.command: >
+    docker network ls --filter label=managed_by=ansible
+    --format "{{ '{{' }}.Name{{ '}}' }}"
+  register: managed_networks
+  changed_when: false
+
+- name: Networks | Show managed networks
+  ansible.builtin.debug:
+    msg: "{{ managed_networks.stdout_lines }}"

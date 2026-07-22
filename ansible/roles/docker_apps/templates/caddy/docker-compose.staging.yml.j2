@@ -1,0 +1,21 @@
+services:
+  caddy-staging:
+    build: .
+    container_name: caddy-staging
+    restart: unless-stopped
+    ports:
+      - "{{ caddy_tailscale_ip }}:{{ caddy_staging_http_port }}:80"
+      - "{{ caddy_tailscale_ip }}:{{ caddy_staging_https_port }}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./data:/data
+      - ./config:/config
+    environment:
+      CLOUDFLARE_API_TOKEN: "{{ caddy_cloudflare_token }}"
+    networks:
+      - staging_proxy
+
+networks:
+  staging_proxy:
+    name: "{{ caddy_staging_network }}"
+    external: true

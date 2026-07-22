@@ -1,0 +1,18 @@
+---
+- name: Caddy | Staging
+  ansible.builtin.import_tasks: staging.yml
+  when: caddy_staging_enabled | bool
+  tags: [caddy, caddy_staging]
+
+- name: Caddy | Internal
+  ansible.builtin.import_tasks: internal.yml
+  when: caddy_internal_enabled | bool
+  tags: [caddy, caddy_internal]
+
+- name: Observability | Internal
+  ansible.builtin.import_tasks: observability.yml
+
+#- name: Caddy | Prod
+#  ansible.builtin.import_tasks: prod.yml
+#  when: caddy_prod_enabled | bool
+#  tags: [caddy, caddy_prod]

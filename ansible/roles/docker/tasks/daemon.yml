@@ -1,0 +1,60 @@
+---
+# ─── Safety check ────────────────────────────────
+
+- name: Daemon | Get running containers
+  ansible.builtin.command: docker ps -q
+  register: running_containers
+  changed_when: false
+
+- name: Daemon | Show running containers count
+  ansible.builtin.debug:
+    msg: "⚠️  {{ running_containers.stdout_lines | length }} container(s) currently running"
+
+
+# ─── Deploy daemon.json ─────────────────────────────────────────────────────
+
+- name: Daemon | Backup current daemon.json
+  ansible.builtin.copy:
+    src: /etc/docker/daemon.json
+    dest: "/etc/docker/daemon.json.bak.{{ ansible_date_time.iso8601_basic_short }}"
+    remote_src: true
+    mode: "0600"
+  failed_when: false  # no backup if file doesn't exist yet
+
+- name: Daemon | Deploy daemon.json
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "python3 -c \"import json; json.load(open('%s'))\"" # validate JSON
+  notify: Reload docker daemon
+
+- name: Daemon | Flush handlers now
+  ansible.builtin.meta: flush_handlers
+
+# ─── Post-restart health check ──────────────────────────────────────────────
+
+- name: Daemon | Wait for Docker to be responsive
+  ansible.builtin.command: docker info
+  register: docker_info
+  retries: 10
+  delay: 3
+  until: docker_info.rc == 0
+  changed_when: false
+
+- name: Daemon | Verify containers still running
+  ansible.builtin.command: docker ps -q
+  register: running_containers_after
+  changed_when: false
+
+- name: Daemon | Alert if container count dropped
+  ansible.builtin.fail:
+    msg: |
+      🔴 Container count dropped from {{ running_containers.stdout_lines | length }}
+      to {{ running_containers_after.stdout_lines | length }} after daemon reload.
+      Check your containers immediately: docker ps -a
+  when:
+    - running_containers.stdout_lines | length > 0
+    - running_containers_after.stdout_lines | length < running_containers.stdout_lines | length

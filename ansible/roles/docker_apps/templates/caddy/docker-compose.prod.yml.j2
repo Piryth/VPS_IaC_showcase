@@ -1,0 +1,21 @@
+services:
+  caddy-prod:
+    build: .
+    container_name: caddy-prod
+    restart: unless-stopped
+    ports:
+      - "{{ caddy_public_ip }}:{{ caddy_prod_http_port }}:80"
+      - "{{ caddy_public_ip }}:{{ caddy_prod_https_port }}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./data:/data
+      - ./config:/config
+    environment:
+      CLOUDFLARE_API_TOKEN: "{{ caddy_cloudflare_token }}"
+    networks:
+      - prod_proxy
+
+networks:
+  prod_proxy:
+    name: "{{ caddy_prod_network }}"
+    external: true

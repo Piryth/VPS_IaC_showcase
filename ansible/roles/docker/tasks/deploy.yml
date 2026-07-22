@@ -1,0 +1,15 @@
+---
+- name: Ensure /opt/apps exists and is owned by ansible
+  file:
+    path: /opt/apps
+    state: directory
+    owner: ansible
+    group: ansible
+    mode: '0755'
+    recurse: yes
+
+- name: Add ansible user to docker group
+  user:
+    name: ansible
+    groups: docker
+    append: yes
