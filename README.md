@@ -127,14 +127,6 @@ ansible-playbook ansible/playbooks/docker_setup.yml --ask-vault-pass -u root
 
 ansible-playbook ansible/playbooks/docker_setup.yml --ask-vault-pass
 
-### 3. Deploy Proxy & Apps (Targeted environments):
-
-# Internal (observability) only
-ansible-playbook ansible/playbooks/docker_apps_setup.yml --tags caddy_internal --ask-vault-pass
-
-# Staging only
-ansible-playbook ansible/playbooks/docker_apps_setup.yml --tags caddy_staging --ask-vault-pass
-
 ## License
 
 This project was made for showcasing a real infrastructure for a profesional VPS, and is therefore available for portfolio/educational purposes. Feel free to use it !
